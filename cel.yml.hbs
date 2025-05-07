@@ -1,10 +1,10 @@
-# Bitsight Vulnerability → Evidence three‑stage integration
+# Bitsight Vulnerability → Evidence three-stage integration
 # ---------------------------------------------------------
-# This cel.yml.hbs implements a depth‑first (LIFO) work‑queue that walks the
+# This cel.yml.hbs implements a depth-first (LIFO) work-queue that walks the
 # Bitsight Threats API in three nested levels:
-#   1) Threat list   (/ratings/v2/threats)                           – A‑level
-#   2) Companies per threat (/ratings/v2/threats/{t}/companies)      – B‑level
-#   3) Evidence  per company (/ratings/v2/threats/{t}/companies/{c}/evidence) – C‑level
+#   1) Threat list   (/ratings/v2/threats)                           – A-level
+#   2) Companies per threat (/ratings/v2/threats/{t}/companies)      – B-level
+#   3) Evidence  per company (/ratings/v2/threats/{t}/companies/{c}/evidence) – C-level
 # The queue lives in `state.jobs` and each run processes **exactly one** job –
 # this keeps memory stable and lets the Agent resume cleanly after restarts.
 # New child jobs are *prepended* to the list (LIFO) so we always finish a
@@ -21,19 +21,21 @@
 #    empty password.  We build the header once per request.
 #
 # Error handling:
-#  • All HTTP errors are surfaced as single‑event objects, keeping the input
+#  • All HTTP errors are surfaced as single-event objects, keeping the input
 #    alive.
 #  • The failed job is *dropped* so we don't loop forever.
 #
 # Pagination:
 #  • Every endpoint supports `limit` + `links.next` full URL.  We enqueue the
-#    `links.next` URL (same job type) whenever it is present and non‑empty.
+#    `links.next` URL (same job type) whenever it is present and non-empty.
 #
 # Output events:
-#  • Each evidence row becomes **one** flat JSON document that merges threat‑,
-#    company‑, and asset‑level fields exactly as described in the E2E report.
-#  • If `preserve_original_event` is set in the package, the untouched vendor
-#    payload is stored in `event.original`.
+#  • Each evidence row becomes **one** JSON document:
+#    {
+#      "threat": { full threat JSON },
+#      "company": { full company JSON },
+#      "evidence": { evidence row JSON }
+#    }
 # ---------------------------------------------------------------------------
 config_version: 2
 interval: {{interval}}
@@ -71,7 +73,7 @@ program: |-
       state                                                // already have work
     :
       state.with({
-        // Compute start_date: either cursor from last run or look‑back window
+        // Compute start_date: either cursor from last run or look-back window
         "start_date": state.?cursor.last_first_seen_date.orValue(
           (now - duration(state.initial_interval)).format("2006-01-02")),
         // One initial job: first page of threat list
@@ -87,7 +89,7 @@ program: |-
   )
   .as(s,                                                    // <- `s` is our working state snapshot
     // --------------------------------------------------------------------
-    // ② If the queue is now empty (unlikely – only when previous code failed
+    // ② If the queue is now empty (unlikely - only when previous code failed
     //    in a very early stage) we finish the tick right away.
     // --------------------------------------------------------------------
     size(s.jobs) == 0 ?
@@ -104,17 +106,15 @@ program: |-
       // ------------------------------------------------------------------
       s.jobs[0].as(job,
         // ================================================================
-        // ③‑A  Threats page  →  enqueue companies jobs + maybe next page
+        // ③-A  Threats page  →  enqueue companies jobs + maybe next page
         // ================================================================
         job.type == "threats_page" ?
           request("GET", job.url).with({
-            "Header": {
-              "Authorization": ["Basic " + (s.token + ":").base64()]
-            }
+            "Header": {"Authorization": ["Basic " + (s.token + ":").base64()]}
           }).do_request().as(resp,
             resp.StatusCode == 200 ?
               bytes(resp.Body).decode_json().as(body,
-                // Build one company‑page job per threat
+                // Build one company-page job per threat
                 body.results.map(t, {
                   "type": "companies_page",
                   "threat": t,                      // pass full threat object downstream
@@ -124,7 +124,7 @@ program: |-
                 }).as(company_jobs,
                   {
                     "events": [],
-                    // Depth‑first: companies first, then the *next* threat page
+                    // Dept-first: companies first, then the *next* threat page
                     "jobs": company_jobs +
                       (has(body.links) && has(body.links.next) && body.links.next != "" ?
                         [{"type": "threats_page", "url": body.links.next}] : []) +
@@ -136,12 +136,7 @@ program: |-
               )
             :
               {
-                "events": [{
-                  "error": {
-                    "message": "GET /threats failed",
-                    "status_code": string(resp.StatusCode)
-                  }
-                }],
+                "events": [{"error": {"message": "GET /threats failed", "status_code": string(resp.StatusCode)}}],
                 "jobs": tail(s.jobs),                // drop the faulty job
                 "start_date": s.start_date,
                 "want_more": size(tail(s.jobs)) > 0
@@ -149,13 +144,11 @@ program: |-
           )
         :
         // ================================================================
-        // ③‑B  Companies page  →  enqueue evidence jobs + maybe next page
+        // ③-B  Companies page  →  enqueue evidence jobs + maybe next page
         // ================================================================
         job.type == "companies_page" ?
           request("GET", job.url).with({
-            "Header": {
-              "Authorization": ["Basic " + (s.token + ":").base64()]
-            }
+            "Header": {"Authorization": ["Basic " + (s.token + ":").base64()]}
           }).do_request().as(resp,
             resp.StatusCode == 200 ?
               bytes(resp.Body).decode_json().as(body,
@@ -164,10 +157,9 @@ program: |-
                   "type": "evidence_page",
                   "threat": job.threat,
                   "company": c,
-                  "url": s.url.trim_right("/") + "/ratings/v2/threats/" + job.threat.guid +
-                         "/companies/" + c.company_guid + "/evidence?" + {
-                           "limit": [string(s.batch_size)]
-                         }.format_query()
+                  "url": s.url.trim_right("/") + "/ratings/v2/threats/" + job.threat.guid + "/companies/" + c.company_guid + "/evidence?" + {
+                    "limit": [string(s.batch_size)]
+                  }.format_query()
                 }).as(ev_jobs,
                   {
                     "events": [],
@@ -182,12 +174,7 @@ program: |-
               )
             :
               {
-                "events": [{
-                  "error": {
-                    "message": "GET /companies failed",
-                    "status_code": string(resp.StatusCode)
-                  }
-                }],
+                "events": [{"error": {"message": "GET /companies failed", "status_code": string(resp.StatusCode)}}],
                 "jobs": tail(s.jobs),
                 "start_date": s.start_date,
                 "want_more": size(tail(s.jobs)) > 0
@@ -195,41 +182,20 @@ program: |-
           )
         :
         // ================================================================
-        // ③‑C  Evidence page  →  emit events + maybe next page
+        // ③-C  Evidence page  →  emit events + maybe next page
         // ================================================================
         job.type == "evidence_page" ?
           request("GET", job.url).with({
-            "Header": {
-              "Authorization": ["Basic " + (s.token + ":").base64()]
-            }
+            "Header": {"Authorization": ["Basic " + (s.token + ":").base64()]}
           }).do_request().as(resp,
             resp.StatusCode == 200 ?
               bytes(resp.Body).decode_json().as(body,
-                // Build final flattened events array
                 body.results.map(e,
                   {
-                    "json": {
-                      // ---- CVE level -------------------------------------------------
-                      "cve_id": job.threat.name,
-                      "cve_guid": job.threat.guid,
-                      "severity_level": job.threat.severity.level,
-                      "severity_details": job.threat.severity.details,
-                      ?"epss_score": has(job.threat.epss) ? optional.of(job.threat.epss.score) : optional.none(),
-                      ?"dve_score": has(job.threat.dve)  ? optional.of(job.threat.dve.score)  : optional.none(),
-                      // ---- Company level ---------------------------------------------
-                      "company_guid": job.company.company_guid,
-                      "company_name": job.company.company_name,
-                      "company_exposure_certainty": job.company.evidence_certainty,
-                      ?"company_detection_types": has(job.company.detection_types) ? optional.of(job.company.detection_types) : optional.none(),
-                      ?"company_evidence_tags": has(job.company.evidence_tags) ? optional.of(job.company.evidence_tags) : optional.none(),
-                      // ---- Asset / evidence level ------------------------------------
-                      "identifier": e.identifier,
-                      "asset_certainty": e.certainty,
-                      "asset_exposure_detection": e.exposure_detection,
-                      "asset_detection_type": e.detection_type,
-                      "asset_first_seen": e.first_seen_date,
-                      "asset_last_seen":  e.last_seen_date,
-                      ?"evidence_tag": has(e.evidence_tag) ? optional.of(e.evidence_tag.name) : optional.none()
+                    "message": {
+                      "threat": job.threat,
+                      "company": job.company,
+                      "evidence": e
                     }
                     {{#if preserve_original_event}},
                     "event.original": bytes(e).encode_json()
@@ -240,12 +206,7 @@ program: |-
                     "events": evts,
                     "jobs":
                       (has(body.links) && has(body.links.next) && body.links.next != "" ?
-                        [{
-                          "type": "evidence_page",
-                          "threat": job.threat,
-                          "company": job.company,
-                          "url": body.links.next
-                        }] : []) +
+                        [{"type": "evidence_page", "threat": job.threat, "company": job.company, "url": body.links.next}] : []) +
                       tail(s.jobs),
                     "start_date": s.start_date,
                     "want_more": true
@@ -254,12 +215,7 @@ program: |-
               )
             :
               {
-                "events": [{
-                  "error": {
-                    "message": "GET /evidence failed",
-                    "status_code": string(resp.StatusCode)
-                  }
-                }],
+                "events": [{"error": {"message": "GET /evidence failed", "status_code": string(resp.StatusCode)}}],
                 "jobs": tail(s.jobs),
                 "start_date": s.start_date,
                 "want_more": size(tail(s.jobs)) > 0
@@ -267,7 +223,7 @@ program: |-
           )
         :
         // ================================================================
-        // ③‑D  Unknown job type – should never happen, drop & continue
+        // ③-D  Unknown job type - should never happen, drop & continue
         // ================================================================
           {
             "events": [{"error": {"message": "unknown job type", "job": string(job)}}],
