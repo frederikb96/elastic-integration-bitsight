@@ -251,102 +251,11 @@ This verifies your token, connectivity, and the three-step data model: CVE → C
 
 ---
 
-## 4 ▸ Conceptual CEL Flow
+## 4 ▸ Some considerations for CEL
 
-Because CEL programs run as **state machines** with a single `program` block—and no real loops—we model pagination and nested calls via:
-
-1. **Top-level “Portfolio Threats”**
-
-   * Build URL with `first_seen_date_gte` and `limit=batch_size` (≤100).
-   * `GET` request → decode JSON → produce `body.results` list + `links.next`.
-   * Emit per-CVE skeleton events or carry GUIDs into `state.threats`.
-
-2. **Second-level “Threat → Companies”**
-
-   * `.map(threat, request("GET", …/threats/{guid}/companies?limit=…))`
-   * Nested `.do_request()` inside the first `.as()`, to keep `threat` in scope.
-   * Decode JSON → `companies.results` → flatten → propagate `(threat_guid, company_guid)` pairs.
-
-3. **Third-level “Company → Evidence”**
-
-   * Another `.map(company, request("GET", …/…/evidence?limit=…))`
-   * Nested inside the companies enrichment, so both `threat` and `company` are in scope.
-   * Decode JSON → `evidence.results` → flatten → emit full documents:
-
-     ```cel
-     {
-       "message": {
-         "bitsight": {
-           "threat": t,
-           "company": c,
-           "evidence": e
-         }
-       }
-     }
-     ```
-
-4. **State & Pagination**
-
-   * Use `state.want_more` + `state.next` (full URL from `links.next`) to page threats.
-   * For companies and evidence, because CEL can’t loop indefinitely, we page *once* up to the max (100). If you need deeper paging, you must either:
-
-     * Expand the CEL state to track `company_next` and `evidence_next` URLs and resume on the next tick, **or**
-     * Split into two separate data streams (one to pull threat→company pairs, the other to consume those events and pull evidence).
-
----
-
-## 5 ▸ Rough CEL Pseudo-Code Sketch
-
-```cel
-# 1. Pull CVE list
-request("GET", 
-  state.want_more
-    ? state.next
-    : base + "/ratings/v2/threats/?" + {
-        "category_slug": ["vulnerability"],
-        "limit": [string(state.batch_size)],
-        "first_seen_date_gte": [state.cursor.since]
-      }.format_query()
-)
-.do_request().as(resp,
-  # 2. Decode & extract
-  bytes(resp.Body).decode_json().as(body,
-    body.results
-      .map(t, 
-        # 3. For each CVE, get companies
-        request("GET",
-          base + "/ratings/v2/threats/" + t.guid + "/companies?limit=100"
-        ).do_request().as(cr,
-          bytes(cr.Body).decode_json().as(cb,
-            cb.results
-              .map(c,
-                # 4. For each company, get evidence
-                request("GET",
-                  base + "/ratings/v2/threats/" + t.guid +
-                  "/companies/" + c.guid + "/evidence?limit=100"
-                ).do_request().as(er,
-                  bytes(er.Body).decode_json().as(eb,
-                    eb.results.map(e,{
-                      "message": {
-                        "bitsight": {"threat": t, "company": c, "evidence": e}
-                      }
-                    })
-                  )
-                )
-              )
-              .flatten()
-          )
-        )
-      )
-      .flatten()
-  )
-)
-```
-
-* **`.map(...).flatten()`** at each level ensures a single flat `events` list.
-* **Error handling** at each `.do_request().as(...)` block should emit a synthetic event on non-200 codes.
-* **State updates**:
-
-  * After CVE list, set `state.next` = `body.links.next`, `want_more = body.links.next != null`.
-  * Optionally capture the newest `first_seen_date` from `body.results` for cursor resilience.
+* We want to build the url with  `first_seen_date_gte` and `limit=batch_size`
+* Pagination must be handled at each level.
+* We use the state to handle the different paginations via a queue.
+* We need a LIFO queue to not get memory issues.
+* We also need to track the `first_seen_date` since if a full run is over and state queue is empty, this is an important value to know where to start the next run.
 
