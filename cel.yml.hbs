@@ -55,6 +55,7 @@ resource.timeout: {{http_client_timeout}}
 resource.url: {{url}}
 
 state:
+  url: {{url}} 
   token: {{token}}
   batch_size: {{batch_size}}
   initial_interval: {{initial_interval}}  # e.g. "720h" (=30 days)
@@ -114,25 +115,33 @@ program: |-
           }).do_request().as(resp,
             resp.StatusCode == 200 ?
               bytes(resp.Body).decode_json().as(body,
-                // Build one company-page job per threat
-                body.results.map(t, {
-                  "type": "companies_page",
-                  "threat": t,                      // pass full threat object downstream
-                  "url": s.url.trim_right("/") + "/ratings/v2/threats/" + t.guid + "/companies?" + {
-                    "limit": [string(s.batch_size)]
-                  }.format_query()
-                }).as(company_jobs,
+                has(body.results) && size(body.results) > 0 ?
+                  // Build one company-page job per threat
+                  body.results.map(t, {
+                    "type": "companies_page",
+                    "threat": t,                      // pass full threat object downstream
+                    "url": s.url.trim_right("/") + "/ratings/v2/threats/" + t.guid + "/companies?" + {
+                      "limit": [string(s.batch_size)]
+                    }.format_query()
+                  }).as(company_jobs,
+                    {
+                      "events": [],
+                      // Depth-first: companies first, then the *next* threat page
+                      "jobs": company_jobs +
+                        (has(body.links) && has(body.links.next) && body.links.next != "" ?
+                          [{"type": "threats_page", "url": body.links.next}] : []) +
+                        tail(s.jobs),
+                      "start_date": s.start_date,      // bubble through unchanged
+                      "want_more": true
+                    }
+                  )
+                :
                   {
                     "events": [],
-                    // Dept-first: companies first, then the *next* threat page
-                    "jobs": company_jobs +
-                      (has(body.links) && has(body.links.next) && body.links.next != "" ?
-                        [{"type": "threats_page", "url": body.links.next}] : []) +
-                      tail(s.jobs),
-                    "start_date": s.start_date,      // bubble through unchanged
-                    "want_more": true
+                    "jobs": tail(s.jobs),
+                    "start_date": s.start_date,
+                    "want_more": false
                   }
-                )
               )
             :
               {
@@ -152,25 +161,33 @@ program: |-
           }).do_request().as(resp,
             resp.StatusCode == 200 ?
               bytes(resp.Body).decode_json().as(body,
-                // One evidence job per *company*
-                body.results.map(c, {
-                  "type": "evidence_page",
-                  "threat": job.threat,
-                  "company": c,
-                  "url": s.url.trim_right("/") + "/ratings/v2/threats/" + job.threat.guid + "/companies/" + c.company_guid + "/evidence?" + {
-                    "limit": [string(s.batch_size)]
-                  }.format_query()
-                }).as(ev_jobs,
+                has(body.results) && size(body.results) > 0 ?
+                  // One evidence job per *company*
+                  body.results.map(c, {
+                    "type": "evidence_page",
+                    "threat": job.threat,
+                    "company": c,
+                    "url": s.url.trim_right("/") + "/ratings/v2/threats/" + job.threat.guid + "/companies/" + c.company_guid + "/evidence?" + {
+                      "limit": [string(s.batch_size)]
+                    }.format_query()
+                  }).as(ev_jobs,
+                    {
+                      "events": [],
+                      "jobs": ev_jobs +
+                        (has(body.links) && has(body.links.next) && body.links.next != "" ?
+                          [{"type": "companies_page", "threat": job.threat, "url": body.links.next}] : []) +
+                        tail(s.jobs),
+                      "start_date": s.start_date,
+                      "want_more": true
+                    }
+                  )
+                :
                   {
                     "events": [],
-                    "jobs": ev_jobs +
-                      (has(body.links) && has(body.links.next) && body.links.next != "" ?
-                        [{"type": "companies_page", "threat": job.threat, "url": body.links.next}] : []) +
-                      tail(s.jobs),
+                    "jobs": tail(s.jobs),
                     "start_date": s.start_date,
-                    "want_more": true
+                    "want_more": false
                   }
-                )
               )
             :
               {
@@ -190,28 +207,36 @@ program: |-
           }).do_request().as(resp,
             resp.StatusCode == 200 ?
               bytes(resp.Body).decode_json().as(body,
-                body.results.map(e,
-                  {
-                    "message": {
-                      "threat": job.threat,
-                      "company": job.company,
-                      "evidence": e
+                has(body.results) && size(body.results) > 0 ?
+                  body.results.map(e,
+                    {
+                      "message": {
+                        "threat": job.threat,
+                        "company": job.company,
+                        "evidence": e
+                      }
+                      {{#if preserve_original_event}},
+                      "event.original": bytes(e).encode_json()
+                      {{/if}}
                     }
-                    {{#if preserve_original_event}},
-                    "event.original": bytes(e).encode_json()
-                    {{/if}}
-                  }
-                ).as(evts,
+                  ).as(evts,
+                    {
+                      "events": evts,
+                      "jobs":
+                        (has(body.links) && has(body.links.next) && body.links.next != "" ?
+                          [{"type": "evidence_page", "threat": job.threat, "company": job.company, "url": body.links.next}] : []) +
+                        tail(s.jobs),
+                      "start_date": s.start_date,
+                      "want_more": true
+                    }
+                  )
+                :
                   {
-                    "events": evts,
-                    "jobs":
-                      (has(body.links) && has(body.links.next) && body.links.next != "" ?
-                        [{"type": "evidence_page", "threat": job.threat, "company": job.company, "url": body.links.next}] : []) +
-                      tail(s.jobs),
+                    "events": [],
+                    "jobs": tail(s.jobs),
                     "start_date": s.start_date,
-                    "want_more": true
+                    "want_more": false
                   }
-                )
               )
             :
               {
