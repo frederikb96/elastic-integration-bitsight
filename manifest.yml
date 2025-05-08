@@ -63,6 +63,7 @@ policy_templates:
             title: SSL Configuration
             description: SSL configuration options. See documentation for details.
             default: |
+              #verification_mode: none
               #certificate_authorities:
               #  - |-
               #    -----BEGIN CERTIFICATE-----
@@ -71,5 +72,5 @@ policy_templates:
             show_user: false
             required: false
 owner:
-  github: elastic/integrations
+  github: frederikb96/elastic-integration-bitsight
   type: community
