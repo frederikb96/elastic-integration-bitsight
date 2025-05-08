@@ -72,5 +72,5 @@ policy_templates:
             show_user: false
             required: false
 owner:
-  github: frederikb96/elastic-integration-bitsight
+  github: frederikb96/elastic-integration-bitsight-vulnerabilities
   type: community
