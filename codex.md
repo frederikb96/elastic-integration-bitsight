@@ -12,18 +12,23 @@
 - **Root Package**
   - Updated `manifest.yml`:
     - Set `description` to explain ingestion from Bitsight Threats API.
-    - Configured `policy_templates` for CEL input (type `cel`, not `logfile`).
+    - Configured `policy_templates` for CEL input (type `cel`).
+    - Moved global configuration vars (`url`, `token`, `enable_request_tracer`, `proxy_url`, `ssl`) into `policy_templates.inputs.vars`.
 
 - **Data Stream: `vulnerability`**
   - `data_stream/vulnerability/manifest.yml`:
     - Switched `input` to `cel`, added `template_path: cel.yml.hbs`.
-    - Defined `vars`: `url`, `token`, `batch_size`, `interval`, `initial_interval`, `tags`, `preserve_original_event`.
+    - Removed `url` and `token` vars (now configured globally).
+    - Defined `vars`: `batch_size`, `interval`, `initial_interval`, `tags`, `preserve_original_event`, `processors`.
+      • Enhanced var definitions with `description`, `required`, and `show_user` flags.
   - `agent/stream/cel.yml.hbs`:
     - Added guards around optional `resource.rate_limit` settings.
     - Ensured robust error handling and depth-first pagination per the Bitsight API spec.
   - `elasticsearch/ingest_pipeline/default.yml`:
     - Replaced sample pipeline with one that sets `event.category: vulnerability` and appends `error.message` on failures.
   - Fields definitions:
+  - Fields definitions:
+    - Updated `base-fields.yml` to include `value` for `data_stream.type`, `data_stream.dataset`, and `data_stream.namespace`.
     - Kept `base-fields.yml` for standard ECS and data_stream metadata.
     - Created `fields/fields.yml` defining groups for `threat`, `company`, and `evidence` with all relevant sub-fields.
 
