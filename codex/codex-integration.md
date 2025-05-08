@@ -1,7 +1,3 @@
-Here is a detailed, unified guide that combines the strengths of both versions, fully structured for clarity and completeness:
-
----
-
 # **Comprehensive Guide — Building an Elastic Integration from a REST API**
 
 > **Audience:** LLM-based CLI agents with shell and `elastic-package` access.
@@ -378,7 +374,3 @@ Not required for v0.1.0 but consider later:
 | Format + lint        | `elastic-package check`              |
 | Build + install      | `elastic-package build && install`   |
 | Dev stack (optional) | `elastic-package stack up -d`        |
-
----
-
-Would you like a PDF version of this guide or a Markdown file?
