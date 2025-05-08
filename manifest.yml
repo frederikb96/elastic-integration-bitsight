@@ -1,3 +1,4 @@
+---
 format_version: 3.3.2
 name: bitsight_vulnerabilities
 title: "Bitsight Vulnerabilities"
@@ -46,6 +47,7 @@ policy_templates:
             description: Bitsight API token to authenticate with Basic auth (username as token, empty password)
             show_user: false
             required: true
+            secret: true
           - name: enable_request_tracer
             type: bool
             title: Enable request tracing
