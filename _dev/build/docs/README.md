@@ -18,9 +18,12 @@ This integration collects vulnerability exposure data from the Bitsight Threats 
 2. Provide the Bitsight API Base URL and API Token.
 3. Configure the polling interval, batch size, and lookback interval.
 
-## Example Event
-```json
-{{{event "vulnerability"}}}
-```
+## Logs
+
+### Vulnerability
+
+This is the `vulnerability` dataset.
+
+{{event "vulnerability"}}
 
 {{fields "vulnerability"}}
