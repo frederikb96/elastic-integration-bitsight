@@ -4,14 +4,14 @@ title: "Bitsight Vulnerabilities"
 version: 0.0.1
 source:
   license: "Elastic-2.0"
-description: "This is a new package."
+description: "Ingest vulnerability data from the Bitsight Threats API."
 type: integration
 categories:
   - custom
   - security
 conditions:
   kibana:
-    version: "^8.17.3"
+    version: "^8.17.3 || ^9.0.0"
   elastic:
     subscription: "basic"
 screenshots:
@@ -25,13 +25,13 @@ icons:
     size: 32x32
     type: image/svg+xml
 policy_templates:
-  - name: sample
-    title: Sample logs
-    description: Collect sample logs
+  - name: bitsight_vulnerabilities
+    title: Bitsight Vulnerability
+    description: Collect vulnerability data from Bitsight Threats API
     inputs:
-      - type: logfile
-        title: Collect sample logs from instances
-        description: Collecting sample logs
+      - type: cel
+        title: Bitsight Vulnerability
+        description: Collect vulnerability data from Bitsight Threats API
 owner:
   github: elastic/integrations
   type: community
