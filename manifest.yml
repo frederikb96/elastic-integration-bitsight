@@ -2,7 +2,7 @@
 format_version: 3.3.2
 name: bitsight_vulnerabilities
 title: "Bitsight Vulnerabilities"
-version: 0.0.7
+version: 0.0.8
 source:
   license: "Elastic-2.0"
 description: "Ingest vulnerability data from the Bitsight Threats API."
