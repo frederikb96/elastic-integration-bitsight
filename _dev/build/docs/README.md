@@ -1,11 +1,11 @@
-<!-- Docs for Bitsight Vulnerabilities Integration -->
-# Bitsight Vulnerabilities Integration
+<!-- Docs for Bitsight Integration -->
+# Bitsight Integration
 
-This integration collects vulnerability exposure data from the Bitsight Threats API.
+This integration collects data from the Bitsight API.
 
 ## Data Streams
 
-- **bitsight_vulnerabilities.vulnerability** — Pulls vulnerabilities, company exposures, and evidence items.
+- **bitsight.vulnerability** — Pulls vulnerabilities with the related company exposures, and evidence items.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ This integration collects vulnerability exposure data from the Bitsight Threats 
 
 1. Install the integration in Kibana.
 2. Provide the Bitsight API Base URL and API Token.
-3. Configure the polling interval, batch size, and lookback interval.
+3. Configure the polling interval, batch size, and lookback interval for initial data collection.
 
 ## Logs
 

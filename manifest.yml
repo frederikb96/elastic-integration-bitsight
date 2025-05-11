@@ -1,11 +1,11 @@
 ---
 format_version: 3.3.2
-name: bitsight_vulnerabilities
-title: "Bitsight Vulnerabilities"
+name: bitsight
+title: "Bitsight"
 version: 0.0.8
 source:
   license: "Elastic-2.0"
-description: "Ingest vulnerability data from the Bitsight Threats API."
+description: "Ingest data from the Bitsight API."
 type: integration
 categories:
   - custom
@@ -26,18 +26,18 @@ icons:
     size: 32x32
     type: image/svg+xml
 policy_templates:
-  - name: bitsight_vulnerabilities
-    title: Bitsight Vulnerability
-    description: Collect vulnerability data from Bitsight Threats API
+  - name: bitsight
+    title: Bitsight
+    description: Collect data from Bitsight API
     inputs:
       - type: cel
-        title: Bitsight Vulnerability
-        description: Collect vulnerability data from Bitsight Threats API
+        title: Bitsight
+        description: Collect data from Bitsight API
         vars:
           - name: url
             type: text
             title: Bitsight API Base URL
-            description: Base URL for the Bitsight Threats API (include https://)
+            description: Base URL for the Bitsight API (include https://)
             default: https://api.bitsighttech.com
             show_user: true
             required: true
@@ -74,5 +74,5 @@ policy_templates:
             show_user: false
             required: false
 owner:
-  github: frederikb96/elastic-integration-bitsight-vulnerabilities
+  github: frederikb96/elastic-integration-bitsight
   type: community
