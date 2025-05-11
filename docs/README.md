@@ -47,8 +47,8 @@ An example event for `vulnerability` looks as following:
             "first_seen_date": "2024-02-12",
             "last_seen_date": "2024-06-11",
             "logo": "https://example.com/assets/logo-placeholder.png",
-            "tier": 1,
-            "tier_name": "Tier 1"
+            "tier": "aa4ehf16-7145-4044-5742-d0f5cd22d628",
+            "tier_name": "Important Provider"
         },
         "evidence": {
             "certainty": "LIKELY",
@@ -127,15 +127,15 @@ An example event for `vulnerability` looks as following:
 | bitsight.company.company_guid | Company GUID | keyword |
 | bitsight.company.company_name | Company name | keyword |
 | bitsight.company.detection_types | How the data was collected | keyword |
-| bitsight.company.evidence_certainty | Certainty level of the company’s evidence | keyword |
+| bitsight.company.evidence_certainty | Certainty level of the company's evidence | keyword |
 | bitsight.company.evidence_tags.name | Evidence tag name | keyword |
 | bitsight.company.evidence_tags.slug | Evidence tag slug | keyword |
-| bitsight.company.exposure_detection | Company’s exposure detection status | keyword |
+| bitsight.company.exposure_detection | Company's exposure detection status | keyword |
 | bitsight.company.first_seen_date | Date when this threat first affected the company | date |
 | bitsight.company.last_seen_date | Date when this threat was last seen for the company | date |
 | bitsight.company.logo | URL of the company logo | keyword |
-| bitsight.company.tier | Tier the company belongs to | float |
-| bitsight.company.tier_name | Tier name (if any) | keyword |
+| bitsight.company.tier | Tier the company belongs to (Identifier) | keyword |
+| bitsight.company.tier_name | Tier name (Human readable) | keyword |
 | bitsight.evidence.certainty | Certainty level of this evidence | keyword |
 | bitsight.evidence.detection_type | How the evidence was collected | keyword |
 | bitsight.evidence.evidence_tag.name | Evidence tag name | keyword |
@@ -153,7 +153,7 @@ An example event for `vulnerability` looks as following:
 | bitsight.threat.dve.score | DVE score | float |
 | bitsight.threat.epss.percentile | EPSS percentile | float |
 | bitsight.threat.epss.score | EPSS score | float |
-| bitsight.threat.evidence_certainty | Overall certainty for this threat’s evidence | keyword |
+| bitsight.threat.evidence_certainty | Overall certainty for this threat's evidence | keyword |
 | bitsight.threat.exposed_count | Number of companies observed to have evidence of exposure | integer |
 | bitsight.threat.exposure_trend | Change in exposure count over the last 14 days | integer |
 | bitsight.threat.first_seen_date | Date when this threat was first seen | date |
