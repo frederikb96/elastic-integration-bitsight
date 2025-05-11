@@ -1,4 +1,3 @@
-<!-- Docs for Bitsight Integration -->
 # Bitsight Integration
 
 This integration collects data from the Bitsight API.
