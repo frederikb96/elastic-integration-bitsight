@@ -1,7 +1,7 @@
 ---
-- version: "0.0.8"
+- version: "0.0.2"
   changes:
-    - description: Initial draft of the package
+    - description: First working version of the package
       type: enhancement
       link: https://github.com/elastic/integrations/pull/1
 - version: "0.0.1"
