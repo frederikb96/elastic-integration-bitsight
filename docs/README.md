@@ -103,9 +103,6 @@ An example event for `vulnerability` looks as following:
         ]
     },
     "vulnerability": {
-        "category": [
-            "ACME Security Solutions GmbH"
-        ],
         "id": "CVE-2013-0941",
         "scanner": {
             "vendor": "Bitsight"

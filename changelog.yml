@@ -1,4 +1,9 @@
 ---
+- version: "0.0.7"
+  changes:
+    - description: Remove companies field from parsing to ECS
+      type: enhancement
+      link: https://github.com/elastic/integrations/pull/1
 - version: "0.0.6"
   changes:
     - description: Fix issue where emitting event without evidence in wrong case
