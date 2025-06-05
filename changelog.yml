@@ -1,26 +1,6 @@
 ---
-- version: "0.0.7"
+- version: "0.1.0"
   changes:
-    - description: Remove companies field from parsing to ECS
+    - description: Initial package version
       type: enhancement
-      link: https://github.com/elastic/integrations/pull/1
-- version: "0.0.6"
-  changes:
-    - description: Fix issue where emitting event without evidence in wrong case
-      type: enhancement
-      link: https://github.com/elastic/integrations/pull/1
-- version: "0.0.5"
-  changes:
-    - description: Still emit event if only threat or company data is present
-      type: enhancement
-      link: https://github.com/elastic/integrations/pull/1
-- version: "0.0.4"
-  changes:
-    - description: First working version of the package
-      type: enhancement
-      link: https://github.com/elastic/integrations/pull/1
-- version: "0.0.1"
-  changes:
-    - description: Initial draft of the package
-      type: enhancement
-      link: https://github.com/elastic/integrations/pull/1
+      link: https://github.com/elastic/integrations/pull/14161
